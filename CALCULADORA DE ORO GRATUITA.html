@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CALCULADORA DE LEY EMPÍRICA DE ORO</title>
+  <style>
+    :root { --AZUL-CLARO:#e8f0fe; --AZUL:#1e40af; --AZUL-OSCURO:#0f172a; --TEXTO:#0f172a; --BORDE:#cbd5e1; }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#fff;color:var(--TEXTO);font-family:'Segoe UI',Roboto,Arial,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:10px}
+    .APP{width:min(480px,100%);border:1px solid var(--BORDE);border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.08);padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px}
+    header h1{text-align:center;color:var(--AZUL);font-weight:800;font-size:1.1rem;letter-spacing:.5px;margin-bottom:6px}
+
+    .fila{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
+    label{font-weight:700;color:var(--AZUL-OSCURO);font-size:.8rem;text-align:center;display:block}
+    input[type="text"]{width:100%;height:38px;padding:6px 10px;border:1px solid var(--BORDE);border-radius:8px;font-size:.95rem;text-align:center}
+    input:focus{outline:none;border-color:var(--AZUL)}
+
+    .btn{background:var(--AZUL);color:#fff;border:none;border-radius:8px;height:40px;font-weight:700;cursor:pointer;font-size:.9rem;text-align:center}
+    .btn.ghost{background:#e2e8f0;color:var(--AZUL-OSCURO)}
+
+    .kpi{background:var(--AZUL-CLARO);border:1px solid var(--BORDE);border-radius:8px;padding:8px;text-align:center}
+    .kpi h3{margin-bottom:4px;font-size:.8rem;color:#334155}
+    .kpi .val{font-size:1.05rem;font-weight:800;color:var(--AZUL-OSCURO)}
+
+    .msg{grid-column:1/3;color:#dc2626;font-size:.8rem;text-align:center;min-height:16px;margin-top:4px}
+
+    .total{text-align:center;border-top:1px solid var(--BORDE);padding-top:10px;margin-top:8px;width:100%}
+    .total h3{font-size:.85rem;color:#334155;margin-bottom:4px}
+    .total .val{font-size:1.4rem;font-weight:900;color:var(--AZUL-OSCURO)}
+
+    footer{text-align:center;font-size:.75rem;color:var(--AZUL-OSCURO);margin-top:8px}
+  </style>
+</head>
+<body>
+  <main class="APP">
+    <header><h1>CALCULADORA DE LEY EMPÍRICA DE ORO</h1></header>
+
+    <div class="fila">
+      <div>
+        <label for="SECO">PESO SECO (G)</label>
+        <input id="SECO" type="text" placeholder="EJ. 8.45" />
+      </div>
+      <div class="kpi"><h3>LEY</h3><div class="val"><span id="LEY">–</span> %</div></div>
+    </div>
+
+    <div class="fila">
+      <div>
+        <label for="HUMEDO">PESO HÚMEDO (G)</label>
+        <input id="HUMEDO" type="text" placeholder="EJ. 7.98" />
+      </div>
+      <div class="kpi"><h3>GRAMOS FINOS</h3><div class="val"><span id="FINOS">–</span> G</div></div>
+    </div>
+
+    <div class="fila">
+      <button id="BTN_CALCULAR_LEY" class="btn">CALCULAR</button>
+      <button id="BTN_LIMPIAR_LEY" class="btn ghost">LIMPIAR</button>
+    </div>
+    <div id="MSG_LEY" class="msg"></div>
+
+    <div class="fila">
+      <div>
+        <label for="ONZA">VALOR DE ONZA (USD/OZ)</label>
+        <input id="ONZA" type="text" placeholder="EJ. 2400" />
+      </div>
+      <div>
+        <label for="PORC">PORCENTAJE COMPRADOR (%)</label>
+        <input id="PORC" type="text" placeholder="EJ. 10" />
+      </div>
+    </div>
+
+    <div class="fila">
+      <div class="kpi"><h3>COTIZACIÓN TOTAL (USD/G)</h3><div class="val">$ <span id="COTIZACION">–</span></div></div>
+      <div class="kpi"><h3>PRECIO DE VENTA (USD/G)</h3><div class="val">$ <span id="PRECIO">–</span></div></div>
+    </div>
+
+    <div class="total">
+      <h3>PAGO TOTAL</h3>
+      <div class="val">$ <span id="TOTAL">–</span></div>
+    </div>
+
+    <div class="fila">
+      <button id="BTN_LIMPIAR_PRECIO" class="btn ghost">LIMPIAR</button>
+      <button id="BTN_COPIAR" class="btn ghost">COPIAR RESULTADOS</button>
+    </div>
+    <div id="MSG_PRECIO" class="msg"></div>
+
+    <footer>DESARROLLADO POR: <strong>AXEL PESANTEZ</strong></footer>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    const SECO = $("SECO"), HUMEDO = $("HUMEDO"), LEY = $("LEY"), FINOS = $("FINOS"), MSG_LEY = $("MSG_LEY");
+    const ONZA = $("ONZA"), PORC = $("PORC"), COTIZ = $("COTIZACION"), PRECIO = $("PRECIO"), TOTAL = $("TOTAL"), MSG_PRECIO = $("MSG_PRECIO");
+
+    let GRAMOS_FINOS_GLOBAL = 0;
+
+    const TO_NUM = v => (typeof v === 'string') ? Number(v.trim().replace(/,/g,'.')) : NaN;
+    const ROUND2 = n => Number.isFinite(n) ? Number(n.toFixed(2)) : NaN;
+    const FMT2 = n => Number.isFinite(n) ? n.toFixed(2) : '–';
+
+    function CALCULAR_LEY(){
+      MSG_LEY.textContent='';
+      const PS = TO_NUM(SECO.value);
+      const PH = TO_NUM(HUMEDO.value);
+      if(!Number.isFinite(PS)||!Number.isFinite(PH)) return MSG_LEY.textContent='INGRESA PESOS VÁLIDOS.';
+      if(PS<=0) return MSG_LEY.textContent='EL PESO SECO DEBE SER MAYOR QUE 0.';
+      const LEY_CALC = ROUND2((((PS - PH)/PS)*23.03 - 2.192)*-100);
+      const FINOS_CALC = ROUND2((LEY_CALC * PS)/100);
+      GRAMOS_FINOS_GLOBAL = FINOS_CALC;
+      LEY.textContent = FMT2(LEY_CALC);
+      FINOS.textContent = FMT2(FINOS_CALC);
+      CALCULAR_PRECIO();
+    }
+
+    function LIMPIAR_LEY(){
+      SECO.value = HUMEDO.value = '';
+      LEY.textContent = FINOS.textContent = '–';
+      MSG_LEY.textContent = '';
+      GRAMOS_FINOS_GLOBAL = 0;
+      CALCULAR_PRECIO();
+    }
+
+    function CALCULAR_PRECIO(){
+      MSG_PRECIO.textContent='';
+      const ONZ = TO_NUM(ONZA.value);
+      let PC = TO_NUM(PORC.value);
+      if(!Number.isFinite(ONZ)||ONZ<=0){COTIZ.textContent=PRECIO.textContent=TOTAL.textContent='–';return;}
+      const BASE=ROUND2(ONZ/31.103);
+      COTIZ.textContent=FMT2(BASE);
+      if(!Number.isFinite(PC)||PC<0){PRECIO.textContent=TOTAL.textContent='–';return;}
+      if(PC>1) PC=PC/100;
+      const VENTA=ROUND2(BASE*(1-PC));
+      PRECIO.textContent=FMT2(VENTA);
+      if(GRAMOS_FINOS_GLOBAL>0){const TOT=ROUND2(VENTA*GRAMOS_FINOS_GLOBAL);TOTAL.textContent=FMT2(TOT);}else{TOTAL.textContent='–';}
+    }
+
+    function LIMPIAR_PRECIO(){ONZA.value=PORC.value='';COTIZ.textContent=PRECIO.textContent=TOTAL.textContent='–';MSG_PRECIO.textContent='';}
+
+    async function COPIAR(){const t=`LEY: ${LEY.textContent}%\nGRAMOS FINOS: ${FINOS.textContent} G\nCOTIZACIÓN: $${COTIZ.textContent}/G\nPRECIO DE VENTA: $${PRECIO.textContent}/G\nPAGO TOTAL: $${TOTAL.textContent}`;if(t.includes('–')){MSG_PRECIO.textContent='NO HAY RESULTADOS PARA COPIAR.';return;}try{await navigator.clipboard.writeText(t);MSG_PRECIO.style.color='green';MSG_PRECIO.textContent='RESULTADOS COPIADOS.';setTimeout(()=>{MSG_PRECIO.textContent='';MSG_PRECIO.style.color='';},1500);}catch(e){MSG_PRECIO.textContent='NO SE PUDO COPIAR.';}}
+
+    $("BTN_CALCULAR_LEY").addEventListener('click',CALCULAR_LEY);
+    $("BTN_LIMPIAR_LEY").addEventListener('click',LIMPIAR_LEY);
+    $("BTN_LIMPIAR_PRECIO").addEventListener('click',LIMPIAR_PRECIO);
+    $("BTN_COPIAR").addEventListener('click',COPIAR);
+
+    ONZA.addEventListener('input',CALCULAR_PRECIO);
+    PORC.addEventListener('input',CALCULAR_PRECIO);
+  </script>
+</body>
+</html>
